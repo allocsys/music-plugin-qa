@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin guide: pick a plugin, get practical settings</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1c2330; --muted: #667085; --line: #e3e7ee;
+    --accent: #3b5bdb; --accent-text: #ffffff; --chip: #e7ecff; --chip-text: #2f4bbd;
+    --tip: #eef7ee; --tip-line: #b7dfb9; --warn: #fff6e5; --warn-line: #f2d29b; --danger: #c92a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1a1f28; --text: #e7eaf0; --muted: #98a2b3; --line: #2a3140;
+      --accent: #748ffc; --accent-text: #10131a; --chip: #27304a; --chip-text: #b7c5ff;
+      --tip: #1a2a1d; --tip-line: #2f5a35; --warn: #2d2616; --warn-line: #5f4b1f; --danger: #ff8787;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  h2 { margin: 0 0 10px; font-size: 15px; }
+  label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  label:first-child { margin-top: 0; }
+  #plugins { display: flex; gap: 8px; flex-wrap: wrap; }
+  #plugins button { flex: 1 1 0; min-width: 90px; font: inherit; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  #plugins button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  select { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); }
+  .result h2 { font-size: 17px; margin-bottom: 2px; }
+  .result .crumbs { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+  .block { margin-top: 14px; }
+  .block h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .block ul { margin: 0; padding-left: 20px; }
+  .block li { margin: 4px 0; }
+  .style { border: 1px solid var(--tip-line); background: var(--tip); border-radius: 10px; padding: 10px 12px; }
+  .style h3 { color: inherit; }
+  .watch { border: 1px solid var(--warn-line); background: var(--warn); border-radius: 10px; padding: 10px 12px; }
+  .watch h3 { color: inherit; }
+  .ref { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 12px;
+    background: var(--chip); color: var(--chip-text); vertical-align: 1px; }
+  .sources { color: var(--muted); font-size: 14px; }
+  .sources li { margin: 2px 0; }
+  .notice { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  #error { color: var(--danger); }
+  .foot { color: var(--muted); font-size: 13px; text-align: center; margin: 8px 0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Plugin guide</h1>
+  <p>Pick a plugin, a setting and a style. Advice comes from the production notes, presets and tutorials in the knowledge base.</p>
+</header>
+<main>
+  <section class="card" aria-label="Choose">
+    <label id="pluginLabel">Plugin</label>
+    <div id="plugins" role="group" aria-labelledby="pluginLabel"></div>
+    <label for="setting">Setting</label>
+    <select id="setting" aria-label="Setting"></select>
+    <label for="style">Style</label>
+    <select id="style" aria-label="Style"></select>
+  </section>
+  <p id="error" role="status" hidden></p>
+  <section class="card result" id="result" aria-live="polite" hidden>
+    <h2 id="title"></h2>
+    <p class="crumbs" id="crumbs"></p>
+    <p class="notice" id="notice" hidden></p>
+    <div class="block" id="how" hidden><h3>How it works</h3><ul></ul></div>
+    <div class="block" id="start" hidden><h3>Starting point</h3><ul></ul></div>
+    <div class="block style" id="stylePoints" hidden><h3 id="styleTitle"></h3><ul></ul></div>
+    <div class="block watch" id="avoid" hidden><h3>Watch out</h3><ul></ul></div>
+    <div class="block sources" id="sources" hidden><h3>Sources</h3><ul></ul></div>
+  </section>
+  <p class="foot">Starting points, not rules: trust your ears and check every change in the full mix.</p>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var menu = [], plugin = null, token = 0;
+  var pluginsEl = $('plugins'), settingEl = $('setting'), styleEl = $('style');
+
+  function option(select, value, text) {
+    var o = document.createElement('option'); o.value = value; o.textContent = text; select.appendChild(o);
+  }
+
+  function showError(message) {
+    $('error').textContent = message || ''; $('error').hidden = !message;
+  }
+
+  function drawPlugins() {
+    pluginsEl.textContent = '';
+    menu.forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = p.name;
+      b.setAttribute('aria-pressed', String(p === plugin));
+      b.addEventListener('click', function () { plugin = p; drawPlugins(); drawSettings(); });
+      pluginsEl.appendChild(b);
+    });
+  }
+
+  function drawSettings() {
+    settingEl.textContent = '';
+    plugin.settings.forEach(function (s) { option(settingEl, s.name, s.name); });
+    drawStyles();
+  }
+
+  function currentSetting() {
+    return plugin.settings.filter(function (s) { return s.name === settingEl.value; })[0] || plugin.settings[0];
+  }
+
+  function drawStyles() {
+    var keep = styleEl.value;
+    styleEl.textContent = '';
+    option(styleEl, '', 'Any style');
+    var styles = currentSetting().styles;
+    styles.forEach(function (name) { option(styleEl, name, name); });
+    styleEl.value = styles.indexOf(keep) >= 0 ? keep : '';
+    load();
+  }
+
+  function fill(blockId, points) {
+    var block = $(blockId), list = block.querySelector('ul');
+    list.textContent = '';
+    block.hidden = !points.length;
+    points.forEach(function (p) {
+      var li = document.createElement('li'); li.appendChild(document.createTextNode(p.text));
+      var ref = document.createElement('span'); ref.className = 'ref'; ref.textContent = p.source;
+      ref.title = 'Source ' + p.source; li.appendChild(ref); list.appendChild(li);
+    });
+  }
+
+  function render(data) {
+    $('title').textContent = data.plugin + ': ' + data.setting;
+    $('crumbs').textContent = data.style ? 'Style: ' + data.style : 'General guidance';
+    var notice = $('notice');
+    notice.hidden = !(data.style_requested && !data.style_found);
+    notice.textContent = 'No note for ' + (data.style_requested || '') + ' yet. Showing the general guidance.';
+    fill('how', data.how); fill('start', data.start); fill('avoid', data.avoid);
+    fill('stylePoints', data.style_points);
+    $('styleTitle').textContent = data.style ? 'For ' + data.style : '';
+    var src = $('sources'), list = src.querySelector('ul');
+    list.textContent = '';
+    data.sources.forEach(function (s, i) {
+      var li = document.createElement('li');
+      li.textContent = (i + 1) + '. ' + s.label + ': ' + s.title; list.appendChild(li);
+    });
+    src.hidden = !data.sources.length;
+    $('result').hidden = false;
+  }
+
+  function load() {
+    var mine = ++token;
+    var query = 'plugin=' + encodeURIComponent(plugin.name) + '&setting=' + encodeURIComponent(settingEl.value) +
+      '&style=' + encodeURIComponent(styleEl.value);
+    fetch('/api/advice?' + query).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
+        return data;
+      });
+    }).then(function (data) { if (mine === token) { showError(''); render(data); } })
+      .catch(function (err) { if (mine === token) { $('result').hidden = true; showError(err.message); } });
+  }
+
+  settingEl.addEventListener('change', drawStyles);
+  styleEl.addEventListener('change', load);
+
+  fetch('/api/menu').then(function (res) { return res.json(); }).then(function (data) {
+    menu = data.plugins || [];
+    if (!menu.length) { showError('The knowledge base is empty.'); return; }
+    plugin = menu[0]; drawPlugins(); drawSettings();
+  }).catch(function () { showError('Could not load the menus. Please refresh.'); });
+})();
+</script>
+</body>
+</html>
