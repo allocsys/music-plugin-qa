@@ -62,6 +62,10 @@ class TestRoutes(WebTestCase):
         self.assertIn(b'role="radiogroup"', page)
         self.assertNotIn(b"<select", page)
         self.assertNotIn(b'type="text"', page)  # no typing on the guide
+        self.assertIn(b'id="picker"', page)  # phones fold the picker away
+        self.assertIn(b'id="change"', page)
+        self.assertEqual(page.count(b'<details class="block'), 3)  # how, watch out, sources collapse
+        self.assertIn(b"max-width: 639px", page)
 
     def test_menu(self):
         res, body = self.get_json("/api/menu")

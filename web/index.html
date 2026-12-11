@@ -85,12 +85,12 @@
   /* Result */
   #result { scroll-margin-top: calc(var(--hdr) + 12px); margin-top: 24px; }
   .r-head { margin-bottom: 14px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
   .tag { font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--panel); }
   .tag.style { background: var(--style-bg); border-color: var(--style-line); }
   .r-head h2 { font-size: clamp(26px, 6vw, 36px); font-weight: 750; letter-spacing: -.02em; }
-  .copy { margin-top: 10px; font: inherit; font-size: 14px; font-weight: 600; color: var(--patch); background: none;
-    border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .copy { margin-left: auto; font: inherit; font-size: 14px; font-weight: 600; color: var(--patch); background: none;
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   .notice { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); font-size: 15px; }
   .block { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
   .block h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
@@ -128,6 +128,46 @@
   #error button { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
   .foot { color: var(--mute); font-size: 14px; text-align: center; margin: 24px 0 0; }
 
+  /* Collapsible advice sections */
+  details.block > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 28px; }
+  details.block > summary::-webkit-details-marker { display: none; }
+  details.block > summary h3 { margin: 0; }
+  details.block > summary .count { color: var(--mute); font-size: 14px; font-weight: 600; }
+  details.block > summary::after { content: "+"; margin-left: auto; font: 600 20px/1 var(--head); color: var(--mute); }
+  details.block[open] > summary::after { content: "\2212"; }
+  details.block[open] > summary { margin-bottom: 8px; }
+  .change { display: none; flex: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--patch); background: none;
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+
+  /* Phones: one swipeable row per menu, picker folds into the header, advice comes first */
+  @media (max-width: 639px) {
+    .top { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
+    .top-in { gap: 2px; }
+    .brand svg { width: 22px; height: 22px; }
+    .brand h1 { font-size: 17px; }
+    .jump { display: none; }
+    .change { display: inline-block; }
+    main { padding-top: 12px; }
+    .lede { display: none; }
+    #picker.closed { display: none; }
+    .step { background: none; border: 0; padding: 0; margin-bottom: 10px; }
+    .step > h2 { font-size: 13px; font-weight: 600; color: var(--mute); margin-bottom: 6px; gap: 8px; }
+    .num { width: 20px; height: 20px; font-size: 12px; }
+    .plugins, .list, .chips { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; margin: 0 -16px;
+      padding: 2px 16px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
+    .plugins::-webkit-scrollbar, .list::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+    .choice { flex: none; scroll-snap-align: start; }
+    .face, .chips .face { min-height: 44px; padding: 8px 14px; border-radius: 999px; gap: 8px; }
+    .face svg { width: 20px; height: 20px; }
+    .txt b { white-space: nowrap; }
+    .txt small { display: none; }
+    #result { margin-top: 12px; }
+    .r-head { margin-bottom: 10px; }
+    .r-head h2 { font-size: 24px; }
+    .block { padding: 12px 14px; margin-bottom: 10px; }
+    .foot { margin-top: 16px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .face { transition: none; }
@@ -145,6 +185,7 @@
     <div class="trail" id="trail" hidden>
       <p id="trailText"></p>
       <a class="jump" href="#result">Jump to advice</a>
+      <button class="change" id="change" type="button" aria-controls="picker" aria-expanded="true">Change</button>
     </div>
   </div>
 </header>
@@ -155,6 +196,7 @@
   <div id="error" role="alert" hidden><p id="errorText"></p><button type="button" id="retry">Try again</button></div>
   <p class="sr" id="status" role="status" aria-live="polite"></p>
 
+  <div id="picker">
   <section class="step" aria-labelledby="h1">
     <h2 id="h1"><span class="num" aria-hidden="true">1</span>Plugin</h2>
     <div class="plugins" id="plugins" role="radiogroup" aria-labelledby="h1"><p class="none">Loading...</p></div>
@@ -170,20 +212,21 @@
     <div class="chips" id="styles" role="radiogroup" aria-labelledby="h3"></div>
     <p class="none" id="noStyles" hidden>No style notes for this setting yet. The general advice below still applies.</p>
   </section>
+  </div>
 
   <article id="result" tabindex="-1" aria-labelledby="rTitle" hidden>
     <header class="r-head">
-      <div class="tags"><span class="tag" id="rPlugin"></span><span class="tag style" id="rStyle" hidden></span></div>
+      <div class="tags"><span class="tag" id="rPlugin"></span><span class="tag style" id="rStyle" hidden></span>
+        <button class="copy" id="copy" type="button">Copy link</button></div>
       <h2 id="rTitle"></h2>
-      <button class="copy" id="copy" type="button">Copy link</button>
     </header>
     <p class="notice" id="notice" hidden></p>
     <section class="block start" id="start" hidden><h3>Starting point</h3><ul></ul></section>
     <section class="block chart" id="chart" hidden><h3>What it looks like</h3><div id="plot"></div><p id="chartNote"></p></section>
     <section class="block style" id="stylePoints" hidden><h3 id="styleTitle"></h3><ul></ul></section>
-    <section class="block" id="how" hidden><h3>How it works</h3><ul></ul></section>
-    <section class="block avoid" id="avoid" hidden><h3>Watch out</h3><ul></ul></section>
-    <section class="block sources" id="sources" hidden><h3>Sources</h3><ol></ol></section>
+    <details class="block" id="how" hidden><summary><h3>How it works</h3><span class="count"></span></summary><ul></ul></details>
+    <details class="block avoid" id="avoid" hidden><summary><h3>Watch out</h3><span class="count"></span></summary><ul></ul></details>
+    <details class="block sources" id="sources" hidden><summary><h3>Sources</h3><span class="count"></span></summary><ol></ol></details>
   </article>
 
   <p class="foot">Starting points, not rules: trust your ears and check every change in the full mix.</p>
@@ -197,6 +240,7 @@
   var menu = [];
   var sel = { plugin: null, setting: null, style: '' };
   var token = 0, ready = false;
+  var wide = window.matchMedia('(min-width: 640px)');
 
   var ICONS = {
     EQ: '<path d="M3 20c4 0 5-12 9-12s5 12 9 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -306,6 +350,8 @@
     var block = $(id), list = block.querySelector('ul');
     list.textContent = '';
     block.hidden = !points.length;
+    var count = block.querySelector('.count');
+    if (count) count.textContent = String(points.length);
     points.forEach(function (p) {
       var li = el('li'); addText(li, p.text);
       var ref = el('button', 'ref', String(p.source)); ref.type = 'button';
@@ -316,6 +362,7 @@
   }
 
   function showSource(n) {
+    $('sources').open = true;
     var items = $('sources').querySelectorAll('li');
     items.forEach(function (li, i) { li.classList.toggle('hit', i === n - 1); });
     if (items[n - 1]) items[n - 1].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'center' });
@@ -323,7 +370,7 @@
 
   // Charts are drawn from the numbers in the notes: simple models, to show the shape.
   var NS = 'http://www.w3.org/2000/svg';
-  var W = 340, H = 190, L = 36, R = 10, T = 10, B = 34;
+  var W = 340, H = 160, L = 36, R = 10, T = 10, B = 34;
 
   function node(parent, tag, attrs, text) {
     var e = document.createElementNS(NS, tag);
@@ -452,6 +499,8 @@
       li.appendChild(document.createTextNode(s.label + ': ' + s.title)); list.appendChild(li);
     });
     src.hidden = !data.sources.length;
+    src.querySelector('.count').textContent = String(data.sources.length);
+    ['how', 'avoid', 'sources'].forEach(function (id) { $(id).open = wide.matches; });
     var r = $('result');
     r.hidden = false;
     r.classList.remove('fresh'); void r.offsetWidth; r.classList.add('fresh');
@@ -472,6 +521,20 @@
       .catch(function (err) { if (mine === token) { $('result').hidden = true; showError(err.message); } });
   }
 
+  // On phones the picker folds away once a choice is made; the header line shows it and Change reopens it.
+  function fold(closed) {
+    $('picker').classList.toggle('closed', closed);
+    $('change').textContent = closed ? 'Change' : 'Done';
+    $('change').setAttribute('aria-expanded', String(!closed));
+  }
+
+  function centerChecked() {
+    document.querySelectorAll('#picker input:checked').forEach(function (input) {
+      var row = input.closest('.plugins, .list, .chips'), c = input.parentNode;
+      if (row && row.scrollWidth > row.clientWidth) row.scrollLeft = c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2;
+    });
+  }
+
   function pick(kind, value) {
     if (kind === 'plugin') {
       sel.plugin = byName(menu, value); sel.setting = sel.plugin.settings[0]; sel.style = '';
@@ -483,8 +546,10 @@
     } else {
       sel.style = value;
     }
+    var last = kind === 'style' || (kind === 'setting' && !sel.setting.styles.length);
+    if (last && !wide.matches) fold(true);
     load().then(function () {
-      if (kind === 'style' && ready) $('result').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+      if (last && ready) $('result').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
     });
   }
 
@@ -517,7 +582,9 @@
     fetch('/api/menu').then(function (res) { return res.json(); }).then(function (data) {
       menu = (data.plugins || []).filter(function (p) { return p.settings && p.settings.length; });
       if (!menu.length) { showError('The knowledge base is empty. Add notes in the admin page.'); $('plugins').textContent = ''; return; }
-      fromHash(); drawPlugins(); drawSettings(); drawStyles();
+      var shared = /plugin=/.test(location.hash);
+      fromHash(); drawPlugins(); drawSettings(); drawStyles(); centerChecked();
+      fold(shared && !wide.matches);
       return load().then(function () { ready = true; });
     }).catch(function () { showError('Could not load the menus. Check your connection and try again.'); $('plugins').textContent = ''; });
   }
@@ -526,6 +593,12 @@
   document.querySelector('.jump').addEventListener('click', function (e) {
     e.preventDefault();
     $('result').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  $('change').addEventListener('click', function () {
+    var closed = !$('picker').classList.contains('closed');
+    fold(closed);
+    if (!closed) centerChecked();
   });
 
   $('retry').addEventListener('click', function () { $('plugins').textContent = 'Loading...'; start(); });
