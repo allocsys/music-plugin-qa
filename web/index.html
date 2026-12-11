@@ -150,16 +150,16 @@
     main { padding-top: 12px; }
     .lede { display: none; }
     #picker.closed { display: none; }
-    .step { background: none; border: 0; padding: 0; margin-bottom: 10px; }
-    .step > h2 { font-size: 13px; font-weight: 600; color: var(--mute); margin-bottom: 6px; gap: 8px; }
-    .num { width: 20px; height: 20px; font-size: 12px; }
-    .plugins, .list, .chips { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; margin: 0 -16px;
-      padding: 2px 16px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
+    .step { background: none; border: 0; padding: 0; margin-bottom: 6px; }
+    .step > h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .plugins, .list, .chips { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; margin: 0 -16px;
+      padding: 2px 16px 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
     .plugins::-webkit-scrollbar, .list::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
     .choice { flex: none; scroll-snap-align: start; }
-    .face, .chips .face { min-height: 44px; padding: 8px 14px; border-radius: 999px; gap: 8px; }
-    .face svg { width: 20px; height: 20px; }
-    .txt b { white-space: nowrap; }
+    .face, .chips .face { min-height: 36px; padding: 4px 12px; border-radius: 999px; gap: 6px; }
+    .face svg { width: 16px; height: 16px; }
+    .led { width: 8px; height: 8px; }
+    .txt b { white-space: nowrap; font-size: 14px; }
     .txt small { display: none; }
     #result { margin-top: 12px; }
     .r-head { margin-bottom: 10px; }
