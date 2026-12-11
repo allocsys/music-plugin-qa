@@ -49,6 +49,20 @@ class TestRoutes(WebTestCase):
         self.assertGreaterEqual(body["sources"], 9)
         self.assertEqual(self.fetch("/healthz", method="HEAD").code, 200)
 
+    def test_pages_are_mobile_ready_and_self_contained(self):
+        for name in (("index", b"Plugin guide"), ("admin", b"Manage notes")):
+            text = (KB_DIR.parent / "web" / f"{name[0]}.html").read_bytes()
+            self.assertIn(name[1], text)
+            self.assertIn(b'name="viewport"', text)
+            self.assertIn(b'<html lang="en">', text)
+            self.assertNotIn(b"<script src", text)  # all code is inline
+
+    def test_guide_page_is_menu_only(self):
+        page = self.fetch("/").body
+        self.assertIn(b'role="radiogroup"', page)
+        self.assertNotIn(b"<select", page)
+        self.assertNotIn(b'type="text"', page)  # no typing on the guide
+
     def test_menu(self):
         res, body = self.get_json("/api/menu")
         self.assertEqual(res.code, 200)
