@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Plugin guide: manage notes</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #ffffff; --text: #1c2330; --muted: #667085; --line: #e3e7ee;
+    --accent: #3b5bdb; --accent-text: #ffffff; --danger: #c92a2a; --ok: #2b8a3e; --chip: #e7ecff; --chip-text: #2f4bbd; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12151b; --card: #1a1f28; --text: #e7eaf0; --muted: #98a2b3; --line: #2a3140;
+      --accent: #748ffc; --accent-text: #10131a; --danger: #ff8787; --ok: #69db7c; --chip: #27304a; --chip-text: #b7c5ff; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  h2 { margin: 0 0 10px; font-size: 16px; }
+  label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  input[type=text], input[type=password], textarea { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  textarea { min-height: 220px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent);
+    color: var(--accent-text); cursor: pointer; }
+  button.ghost { background: none; color: var(--accent); }
+  button.danger { background: none; color: var(--danger); border-color: var(--danger); padding: 6px 10px; font-size: 14px; }
+  button:disabled { opacity: .6; cursor: default; }
+  #msg { min-height: 22px; margin: 8px 0 0; font-size: 15px; }
+  #msg.err { color: var(--danger); } #msg.ok { color: var(--ok); }
+  .note { padding: 10px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .note:first-child { border-top: 0; }
+  .note b { display: block; word-break: break-word; }
+  .note span { color: var(--muted); font-size: 14px; word-break: break-word; }
+  .tag { display: inline-block; padding: 0 8px; margin-left: 6px; border-radius: 999px; font-size: 12px; background: var(--chip); color: var(--chip-text); }
+  .warn { color: var(--muted); font-size: 14px; }
+  .bad { color: var(--danger); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Manage notes</h1>
+  <p>Add or replace the notes the guide answers from. Changes show on the main page straight away.</p>
+</header>
+<main>
+  <section class="card" id="login">
+    <h2>Admin key</h2>
+    <label for="key">Key</label>
+    <input id="key" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+    <div class="row"><button id="enter" type="button">Open</button></div>
+    <p id="loginMsg" class="bad" role="status"></p>
+  </section>
+
+  <div id="panel" hidden>
+    <section class="card">
+      <h2>Add or replace a note</h2>
+      <p class="warn" id="durable" hidden></p>
+      <label for="file">Choose a .md file</label>
+      <input id="file" type="file" accept=".md,text/markdown,text/plain">
+      <label for="name">File name</label>
+      <input id="name" type="text" placeholder="10-eq-shelves.md" autocapitalize="none" spellcheck="false">
+      <label for="text">Note</label>
+      <textarea id="text" spellcheck="false" placeholder="Paste or write the note here"></textarea>
+      <div class="row">
+        <button id="save" type="button">Save note</button>
+        <button id="check" class="ghost" type="button">Check only</button>
+        <button id="template" class="ghost" type="button">Insert template</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>Notes in use</h2>
+      <div id="list"></div>
+      <p id="problems" class="bad"></p>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var key = '';
+  var TEMPLATE = '---\nplugin: EQ\nsetting: Low cut (high-pass)\nkind: note\ntitle: My notes on high-pass filtering\n---\n' +
+    '## How it works\n- What the setting does.\n## Starting point\n- Values to start from.\n## Watch out\n- Mistakes and checks.\n' +
+    '## Style: Hip-hop\n- Values for this style.\n';
+
+  function api(path, options) {
+    options = options || {};
+    options.headers = Object.assign({ 'X-Admin-Key': key }, options.headers || {});
+    return fetch(path, options).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) { var e = new Error(data.error || 'Request failed (' + res.status + ').'); e.status = res.status; throw e; }
+        return data;
+      });
+    });
+  }
+
+  function say(text, kind) { var m = $('msg'); m.textContent = text || ''; m.className = kind || ''; }
+
+  function renderList(data) {
+    var box = $('list'); box.textContent = '';
+    data.forEach(function (n) {
+      var row = document.createElement('div'); row.className = 'note';
+      var info = document.createElement('div');
+      var name = document.createElement('b'); name.textContent = n.name;
+      var tag = document.createElement('span'); tag.className = 'tag';
+      tag.textContent = n.uploaded ? (n.builtin ? 'replaces built-in' : 'uploaded') : 'built-in';
+      name.appendChild(tag);
+      var what = document.createElement('span'); what.textContent = n.plugin + ' / ' + n.setting + ' (' + n.kind + ')';
+      info.appendChild(name); info.appendChild(what); row.appendChild(info);
+      if (n.uploaded) {
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'danger'; del.textContent = 'Remove';
+        del.addEventListener('click', function () {
+          if (!window.confirm('Remove ' + n.name + '?')) return;
+          api('/api/admin/notes/' + encodeURIComponent(n.name), { method: 'DELETE' })
+            .then(function (d) { renderList(d.notes); say('Removed ' + n.name + '.', 'ok'); })
+            .catch(function (e) { say(e.message, 'err'); });
+        });
+        row.appendChild(del);
+      }
+      box.appendChild(row);
+    });
+  }
+
+  function load() {
+    return api('/api/admin/notes').then(function (d) {
+      $('login').hidden = true; $('panel').hidden = false;
+      renderList(d.notes);
+      $('problems').textContent = d.errors.length ? 'Skipped: ' + d.errors.join(' | ') : '';
+      var warn = $('durable');
+      if (!d.uploads) { warn.hidden = false; warn.textContent = 'Uploads are not enabled on this server.'; }
+      else if (!d.durable) { warn.hidden = false; warn.textContent = 'Demo mode: uploaded notes are kept only until this service restarts.'; }
+      else if (d.store_error) { warn.hidden = false; warn.textContent = d.store_error; }
+      else warn.hidden = true;
+    });
+  }
+
+  function send(checkOnly) {
+    var name = $('name').value.trim(), text = $('text').value;
+    if (!name || !text.trim()) { say('Enter a file name and the note.', 'err'); return; }
+    say('Working...');
+    ['save', 'check'].forEach(function (id) { $(id).disabled = true; });
+    api('/api/admin/notes/' + encodeURIComponent(name) + (checkOnly ? '?check=1' : ''),
+        { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text })
+      .then(function (d) {
+        if (checkOnly) say('Looks good: ' + d.plugin + ' / ' + d.setting + ', ' + d.styles.length + ' style(s).', 'ok');
+        else { renderList(d.notes); say('Saved ' + name + '.', 'ok'); }
+      })
+      .catch(function (e) { say(e.message, 'err'); })
+      .then(function () { ['save', 'check'].forEach(function (id) { $(id).disabled = false; }); });
+  }
+
+  $('file').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    if (f.size > 200000) { say('That file is too large.', 'err'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      $('text').value = String(reader.result);
+      $('name').value = f.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, '');
+      say('');
+    };
+    reader.readAsText(f);
+  });
+  $('template').addEventListener('click', function () {
+    $('text').value = TEMPLATE; if (!$('name').value) $('name').value = '10-my-note.md'; say('');
+  });
+  $('save').addEventListener('click', function () { send(false); });
+  $('check').addEventListener('click', function () { send(true); });
+  $('enter').addEventListener('click', function () {
+    key = $('key').value; $('loginMsg').textContent = '';
+    load().catch(function (e) { $('loginMsg').textContent = e.message; });
+  });
+  $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('enter').click(); });
+})();
+</script>
+</body>
+</html>

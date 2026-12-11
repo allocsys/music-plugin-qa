@@ -1,6 +1,7 @@
 # Plugin guide, a free Render web service.
-# Free web services sleep when idle (about a minute to wake). The knowledge base
-# is read from the kb/ folder in this repo, so nothing is lost when it restarts.
+# Free web services sleep when idle (about a minute to wake). The built-in notes are
+# read from the kb/ folder in this repo. Notes uploaded on /admin need ADMIN_KEY, and
+# DATABASE_URL (Postgres) to survive restarts.
 services:
   - type: web
     name: plugin-guide
@@ -12,3 +13,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"
+      - key: ADMIN_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
