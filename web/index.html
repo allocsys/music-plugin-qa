@@ -2,165 +2,345 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugin guide: pick a plugin, get practical settings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Plugin guide: practical plugin settings</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23222'/%3E%3Cpath d='M14 40h6V24h-6zm10 8h6V16h-6zm10-6h6V22h-6zm10 4h6V18h-6z' fill='%23f5b942'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap">
 <style>
   :root {
-    --bg: #f6f7f9; --card: #ffffff; --text: #1c2330; --muted: #667085; --line: #e3e7ee;
-    --accent: #3b5bdb; --accent-text: #ffffff; --chip: #e7ecff; --chip-text: #2f4bbd;
-    --tip: #eef7ee; --tip-line: #b7dfb9; --warn: #fff6e5; --warn-line: #f2d29b; --danger: #c92a2a;
+    --bg: #e4e8e4; --panel: #f6f7f4; --ink: #15201e; --mute: #556360; --line: #c6cdc8;
+    --lamp: #f0a400; --lcd: #131b19; --lcd-text: #f5b52e;
+    --patch: #1f4e79; --on: #15201e; --on-text: #f6f7f4;
+    --style-bg: #e1ecf3; --style-line: #9dbdd3; --warn-bg: #f9ecd9; --warn-line: #e2b878; --danger: #b42318;
+    --head: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+    --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --hdr: 104px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #12151b; --card: #1a1f28; --text: #e7eaf0; --muted: #98a2b3; --line: #2a3140;
-      --accent: #748ffc; --accent-text: #10131a; --chip: #27304a; --chip-text: #b7c5ff;
-      --tip: #1a2a1d; --tip-line: #2f5a35; --warn: #2d2616; --warn-line: #5f4b1f; --danger: #ff8787;
+      --bg: #0e1413; --panel: #172120; --ink: #e8ece9; --mute: #94a29e; --line: #2b3836;
+      --lamp: #f5b52e; --lcd: #090d0c; --lcd-text: #f5b52e;
+      --patch: #8fb8dd; --on: #e8ece9; --on-text: #0e1413;
+      --style-bg: #14252e; --style-line: #2f5163; --warn-bg: #2a2214; --warn-line: #5a4620; --danger: #ff8d82;
     }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
-  header h1 { margin: 0; font-size: 18px; }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
-  main { max-width: 720px; margin: 0 auto; padding: 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  h2 { margin: 0 0 10px; font-size: 15px; }
-  label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
-  label:first-child { margin-top: 0; }
-  #plugins { display: flex; gap: 8px; flex-wrap: wrap; }
-  #plugins button { flex: 1 1 0; min-width: 90px; font: inherit; padding: 10px 12px; border-radius: 10px; cursor: pointer;
-    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
-  #plugins button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
-  select { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
-    background: var(--bg); color: var(--text); }
-  .result h2 { font-size: 17px; margin-bottom: 2px; }
-  .result .crumbs { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
-  .block { margin-top: 14px; }
-  .block h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-  .block ul { margin: 0; padding-left: 20px; }
-  .block li { margin: 4px 0; }
-  .style { border: 1px solid var(--tip-line); background: var(--tip); border-radius: 10px; padding: 10px 12px; }
-  .style h3 { color: inherit; }
-  .watch { border: 1px solid var(--warn-line); background: var(--warn); border-radius: 10px; padding: 10px 12px; }
-  .watch h3 { color: inherit; }
-  .ref { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 12px;
-    background: var(--chip); color: var(--chip-text); vertical-align: 1px; }
-  .sources { color: var(--muted); font-size: 14px; }
-  .sources li { margin: 2px 0; }
-  .notice { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
-  #error { color: var(--danger); }
-  .foot { color: var(--muted); font-size: 13px; text-align: center; margin: 8px 0 24px; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body);
+    -webkit-text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  h1, h2, h3 { font-family: var(--head); margin: 0; line-height: 1.15; }
+  :focus-visible { outline: 3px solid var(--patch); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Header: brand and the running summary of choices stay in view */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: max(10px, env(safe-area-inset-top)) 16px 10px; }
+  .top-in { max-width: 760px; margin: 0 auto; display: grid; gap: 6px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 28px; height: 28px; flex: none; }
+  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .trail { display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: 14px; color: var(--mute); }
+  .trail p { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trail b { color: var(--ink); font-weight: 600; }
+  .jump { flex: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--patch); background: none;
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; text-decoration: none; }
+  @media (min-width: 640px) {
+    .top-in { grid-template-columns: auto 1fr; align-items: center; gap: 24px; }
+    :root { --hdr: 64px; }
+  }
+
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  .lede { margin: 0 0 20px; color: var(--mute); max-width: 56ch; }
+
+  /* Steps: a real sequence, so the numbering carries meaning */
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .step > h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex: none;
+    background: var(--ink); color: var(--panel); font: 700 14px var(--head); }
+  .plugins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .list, .chips { display: grid; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; }
+  .none { margin: 0; color: var(--mute); font-size: 15px; }
+
+  .choice { position: relative; display: block; cursor: pointer; }
+  .choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .face { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); transition: background .15s, color .15s, border-color .15s; }
+  .choice:hover .face { border-color: var(--mute); }
+  .led { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--mute); background: transparent; }
+  .face svg { flex: none; width: 28px; height: 28px; }
+  .txt { display: grid; min-width: 0; }
+  .txt b { font-weight: 600; }
+  .txt small { color: var(--mute); font-size: 13px; }
+  .choice input:checked + .face { background: var(--on); color: var(--on-text); border-color: var(--on); }
+  .choice input:checked + .face .txt small { color: inherit; opacity: .75; }
+  .choice input:checked + .face .led { background: var(--lamp); border-color: var(--lamp); box-shadow: 0 0 8px 1px var(--lamp); }
+  .choice input:focus-visible + .face { outline: 3px solid var(--patch); outline-offset: 2px; }
+  .chips .face { min-height: 44px; padding: 8px 14px; border-radius: 999px; }
+
+  /* Result */
+  #result { scroll-margin-top: calc(var(--hdr) + 12px); margin-top: 24px; }
+  .r-head { margin-bottom: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tag { font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--panel); }
+  .tag.style { background: var(--style-bg); border-color: var(--style-line); }
+  .r-head h2 { font-size: clamp(26px, 6vw, 36px); font-weight: 750; letter-spacing: -.02em; }
+  .copy { margin-top: 10px; font: inherit; font-size: 14px; font-weight: 600; color: var(--patch); background: none;
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .notice { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); font-size: 15px; }
+  .block { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .block h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+  .block ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .block li { padding-left: 16px; position: relative; max-width: 68ch; }
+  .block li::before { content: ""; position: absolute; left: 0; top: .7em; width: 6px; height: 2px; background: var(--mute); }
+  .block.start { border-color: var(--ink); border-width: 2px; }
+  .block.style { background: var(--style-bg); border-color: var(--style-line); }
+  .block.avoid { background: var(--warn-bg); border-color: var(--warn-line); }
+
+  /* Values read like a hardware display, so the numbers can be found at a glance */
+  .val { display: inline-block; padding: 0 .4em; border-radius: 6px; background: var(--lcd); color: var(--lcd-text);
+    font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fresh .val { animation: lamp .9s ease-out 1; }
+  @keyframes lamp { from { box-shadow: 0 0 0 3px var(--lamp); } to { box-shadow: 0 0 0 0 transparent; } }
+
+  .ref { font: 600 12px var(--body); color: var(--patch); background: none; border: 1px solid var(--line); border-radius: 999px;
+    min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px; vertical-align: 1px; cursor: pointer; }
+  .sources ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .sources li { padding: 6px 10px; border-radius: 10px; border: 1px solid transparent; font-size: 15px; }
+  .sources li::before { display: none; }
+  .sources li { padding-left: 10px; }
+  .sources li b { color: var(--mute); font-weight: 600; margin-right: 6px; }
+  .sources li.hit { border-color: var(--patch); background: var(--bg); }
+
+  #error { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  #error p { margin: 0 0 8px; color: var(--danger); }
+  #error button { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .foot { color: var(--mute); font-size: 14px; text-align: center; margin: 24px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .face { transition: none; }
+    .fresh .val { animation: none; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Plugin guide</h1>
-  <p>Pick a plugin, a setting and a style. Advice comes from the production notes, presets and tutorials in the knowledge base.</p>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#15201e"/><path d="M14 40h6V24h-6zm10 8h6V16h-6zm10-6h6V22h-6zm10 4h6V18h-6z" fill="#f5b52e"/></svg>
+      <h1>Plugin guide</h1>
+    </div>
+    <div class="trail" id="trail" hidden>
+      <p id="trailText"></p>
+      <a class="jump" href="#result">Jump to advice</a>
+    </div>
+  </div>
 </header>
+
 <main>
-  <section class="card" aria-label="Choose">
-    <label id="pluginLabel">Plugin</label>
-    <div id="plugins" role="group" aria-labelledby="pluginLabel"></div>
-    <label for="setting">Setting</label>
-    <select id="setting" aria-label="Setting"></select>
-    <label for="style">Style</label>
-    <select id="style" aria-label="Style"></select>
+  <p class="lede">Pick a plugin, a setting and a style. The advice comes from production notes, presets and tutorials, and every point shows its source.</p>
+
+  <div id="error" role="alert" hidden><p id="errorText"></p><button type="button" id="retry">Try again</button></div>
+  <p class="sr" id="status" role="status" aria-live="polite"></p>
+
+  <section class="step" aria-labelledby="h1">
+    <h2 id="h1"><span class="num" aria-hidden="true">1</span>Plugin</h2>
+    <div class="plugins" id="plugins" role="radiogroup" aria-labelledby="h1"><p class="none">Loading...</p></div>
   </section>
-  <p id="error" role="status" hidden></p>
-  <section class="card result" id="result" aria-live="polite" hidden>
-    <h2 id="title"></h2>
-    <p class="crumbs" id="crumbs"></p>
+
+  <section class="step" aria-labelledby="h2" id="stepSetting" hidden>
+    <h2 id="h2"><span class="num" aria-hidden="true">2</span>Setting</h2>
+    <div class="list" id="settings" role="radiogroup" aria-labelledby="h2"></div>
+  </section>
+
+  <section class="step" aria-labelledby="h3" id="stepStyle" hidden>
+    <h2 id="h3"><span class="num" aria-hidden="true">3</span>Style</h2>
+    <div class="chips" id="styles" role="radiogroup" aria-labelledby="h3"></div>
+    <p class="none" id="noStyles" hidden>No style notes for this setting yet. The general advice below still applies.</p>
+  </section>
+
+  <article id="result" tabindex="-1" aria-labelledby="rTitle" hidden>
+    <header class="r-head">
+      <div class="tags"><span class="tag" id="rPlugin"></span><span class="tag style" id="rStyle" hidden></span></div>
+      <h2 id="rTitle"></h2>
+      <button class="copy" id="copy" type="button">Copy link</button>
+    </header>
     <p class="notice" id="notice" hidden></p>
-    <div class="block" id="how" hidden><h3>How it works</h3><ul></ul></div>
-    <div class="block" id="start" hidden><h3>Starting point</h3><ul></ul></div>
-    <div class="block style" id="stylePoints" hidden><h3 id="styleTitle"></h3><ul></ul></div>
-    <div class="block watch" id="avoid" hidden><h3>Watch out</h3><ul></ul></div>
-    <div class="block sources" id="sources" hidden><h3>Sources</h3><ul></ul></div>
-  </section>
+    <section class="block start" id="start" hidden><h3>Starting point</h3><ul></ul></section>
+    <section class="block style" id="stylePoints" hidden><h3 id="styleTitle"></h3><ul></ul></section>
+    <section class="block" id="how" hidden><h3>How it works</h3><ul></ul></section>
+    <section class="block avoid" id="avoid" hidden><h3>Watch out</h3><ul></ul></section>
+    <section class="block sources" id="sources" hidden><h3>Sources</h3><ol></ol></section>
+  </article>
+
   <p class="foot">Starting points, not rules: trust your ears and check every change in the full mix.</p>
 </main>
+
 <script>
 (function () {
+  'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var menu = [], plugin = null, token = 0;
-  var pluginsEl = $('plugins'), settingEl = $('setting'), styleEl = $('style');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var menu = [];
+  var sel = { plugin: null, setting: null, style: '' };
+  var token = 0, ready = false;
 
-  function option(select, value, text) {
-    var o = document.createElement('option'); o.value = value; o.textContent = text; select.appendChild(o);
+  var ICONS = {
+    EQ: '<path d="M3 20c4 0 5-12 9-12s5 12 9 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    Compressor: '<path d="M3 8h18M3 16h18M8 8v3M16 8v3M8 16v-3M16 16v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    Reverb: '<path d="M4 12h2M8 7v10M12 4v16M16 8v8M20 11v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+  };
+  var KNOB = '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+
+  var VALUE = /\d+(?:[.,]\d+)?(?:\s?[-\u2013]\s?\d+(?:[.,]\d+)?)?\s?(?:%|(?:kHz|Hz|dB|ms|s|percent|bpm|BPM)\b)|\d+(?:\.\d+)?\s?:\s?1\b/g;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
   }
 
+  function say(text) { $('status').textContent = ''; setTimeout(function () { $('status').textContent = text; }, 30); }
+
   function showError(message) {
-    $('error').textContent = message || ''; $('error').hidden = !message;
+    $('error').hidden = !message;
+    $('errorText').textContent = message || '';
+  }
+
+  function choice(group, value, label, hint, checked, icon) {
+    var wrap = el('label', 'choice');
+    var input = el('input'); input.type = 'radio'; input.name = group; input.value = value; input.checked = checked;
+    var face = el('span', 'face');
+    if (icon !== undefined) {
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = icon;
+      face.appendChild(svg);
+    } else {
+      face.appendChild(el('span', 'led'));
+    }
+    var txt = el('span', 'txt'); txt.appendChild(el('b', null, label));
+    if (hint) txt.appendChild(el('small', null, hint));
+    face.appendChild(txt);
+    wrap.appendChild(input); wrap.appendChild(face);
+    return wrap;
+  }
+
+  function byName(list, name) {
+    return list.filter(function (x) { return x.name === name; })[0] || null;
   }
 
   function drawPlugins() {
-    pluginsEl.textContent = '';
+    var box = $('plugins'); box.textContent = '';
     menu.forEach(function (p) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = p.name;
-      b.setAttribute('aria-pressed', String(p === plugin));
-      b.addEventListener('click', function () { plugin = p; drawPlugins(); drawSettings(); });
-      pluginsEl.appendChild(b);
+      box.appendChild(choice('plugin', p.name, p.name, p.settings.length + (p.settings.length === 1 ? ' setting' : ' settings'),
+        p === sel.plugin, ICONS[p.name] || KNOB));
     });
   }
 
   function drawSettings() {
-    settingEl.textContent = '';
-    plugin.settings.forEach(function (s) { option(settingEl, s.name, s.name); });
-    drawStyles();
-  }
-
-  function currentSetting() {
-    return plugin.settings.filter(function (s) { return s.name === settingEl.value; })[0] || plugin.settings[0];
+    var box = $('settings'); box.textContent = '';
+    sel.plugin.settings.forEach(function (s) {
+      var n = s.styles.length;
+      box.appendChild(choice('setting', s.name, s.name, n ? n + (n === 1 ? ' style note' : ' style notes') : '', s === sel.setting));
+    });
+    $('stepSetting').hidden = false;
   }
 
   function drawStyles() {
-    var keep = styleEl.value;
-    styleEl.textContent = '';
-    option(styleEl, '', 'Any style');
-    var styles = currentSetting().styles;
-    styles.forEach(function (name) { option(styleEl, name, name); });
-    styleEl.value = styles.indexOf(keep) >= 0 ? keep : '';
-    load();
+    var box = $('styles'); box.textContent = '';
+    var styles = sel.setting.styles;
+    $('noStyles').hidden = styles.length > 0;
+    box.hidden = !styles.length;
+    if (styles.length) {
+      box.appendChild(choice('style', '', 'Any style', '', sel.style === ''));
+      styles.forEach(function (name) { box.appendChild(choice('style', name, name, '', sel.style === name)); });
+    }
+    $('stepStyle').hidden = false;
   }
 
-  function fill(blockId, points) {
-    var block = $(blockId), list = block.querySelector('ul');
+  function trail() {
+    var parts = [sel.plugin.name, sel.setting.name, sel.style || 'Any style'];
+    var p = $('trailText'); p.textContent = '';
+    parts.forEach(function (t, i) {
+      if (i) p.appendChild(document.createTextNode(' / '));
+      var b = el(i === 2 ? 'span' : 'b', null, t); p.appendChild(b);
+    });
+    $('trail').hidden = false;
+  }
+
+  function syncHash() {
+    var q = new URLSearchParams();
+    q.set('plugin', sel.plugin.name); q.set('setting', sel.setting.name);
+    if (sel.style) q.set('style', sel.style);
+    try { history.replaceState(null, '', '#' + q.toString()); } catch (e) { /* ignore */ }
+  }
+
+  // Wrap numbers with units in a readout; plain text nodes only, so nothing is parsed as HTML.
+  function addText(parent, text) {
+    var last = 0, m;
+    VALUE.lastIndex = 0;
+    while ((m = VALUE.exec(text)) !== null) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      parent.appendChild(el('span', 'val', m[0]));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function fill(id, points) {
+    var block = $(id), list = block.querySelector('ul');
     list.textContent = '';
     block.hidden = !points.length;
     points.forEach(function (p) {
-      var li = document.createElement('li'); li.appendChild(document.createTextNode(p.text));
-      var ref = document.createElement('span'); ref.className = 'ref'; ref.textContent = p.source;
-      ref.title = 'Source ' + p.source; li.appendChild(ref); list.appendChild(li);
+      var li = el('li'); addText(li, p.text);
+      var ref = el('button', 'ref', String(p.source)); ref.type = 'button';
+      ref.setAttribute('aria-label', 'Show source ' + p.source);
+      ref.addEventListener('click', function () { showSource(p.source); });
+      li.appendChild(ref); list.appendChild(li);
     });
+  }
+
+  function showSource(n) {
+    var items = $('sources').querySelectorAll('li');
+    items.forEach(function (li, i) { li.classList.toggle('hit', i === n - 1); });
+    if (items[n - 1]) items[n - 1].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'center' });
   }
 
   function render(data) {
-    $('title').textContent = data.plugin + ': ' + data.setting;
-    $('crumbs').textContent = data.style ? 'Style: ' + data.style : 'General guidance';
+    $('rPlugin').textContent = data.plugin;
+    $('rTitle').textContent = data.setting;
+    var tag = $('rStyle'); tag.hidden = !data.style; tag.textContent = data.style ? 'For ' + data.style : '';
     var notice = $('notice');
     notice.hidden = !(data.style_requested && !data.style_found);
-    notice.textContent = 'No note for ' + (data.style_requested || '') + ' yet. Showing the general guidance.';
-    fill('how', data.how); fill('start', data.start); fill('avoid', data.avoid);
-    fill('stylePoints', data.style_points);
+    notice.textContent = 'No note for ' + (data.style_requested || '') + ' yet. Showing the general advice.';
+    fill('start', data.start); fill('stylePoints', data.style_points); fill('how', data.how); fill('avoid', data.avoid);
     $('styleTitle').textContent = data.style ? 'For ' + data.style : '';
-    var src = $('sources'), list = src.querySelector('ul');
+    var src = $('sources'), list = src.querySelector('ol');
     list.textContent = '';
     data.sources.forEach(function (s, i) {
-      var li = document.createElement('li');
-      li.textContent = (i + 1) + '. ' + s.label + ': ' + s.title; list.appendChild(li);
+      var li = el('li'); li.appendChild(el('b', null, String(i + 1)));
+      li.appendChild(document.createTextNode(s.label + ': ' + s.title)); list.appendChild(li);
     });
     src.hidden = !data.sources.length;
-    $('result').hidden = false;
+    var r = $('result');
+    r.hidden = false;
+    r.classList.remove('fresh'); void r.offsetWidth; r.classList.add('fresh');
+    say('Advice for ' + data.plugin + ', ' + data.setting + (data.style ? ', ' + data.style : '') + ' is ready.');
   }
 
   function load() {
+    trail(); syncHash();
     var mine = ++token;
-    var query = 'plugin=' + encodeURIComponent(plugin.name) + '&setting=' + encodeURIComponent(settingEl.value) +
-      '&style=' + encodeURIComponent(styleEl.value);
-    fetch('/api/advice?' + query).then(function (res) {
+    var query = 'plugin=' + encodeURIComponent(sel.plugin.name) + '&setting=' + encodeURIComponent(sel.setting.name) +
+      '&style=' + encodeURIComponent(sel.style);
+    return fetch('/api/advice?' + query).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
         return data;
@@ -169,14 +349,58 @@
       .catch(function (err) { if (mine === token) { $('result').hidden = true; showError(err.message); } });
   }
 
-  settingEl.addEventListener('change', drawStyles);
-  styleEl.addEventListener('change', load);
+  function pick(kind, value) {
+    if (kind === 'plugin') {
+      sel.plugin = byName(menu, value); sel.setting = sel.plugin.settings[0]; sel.style = '';
+      drawSettings(); drawStyles();
+    } else if (kind === 'setting') {
+      sel.setting = byName(sel.plugin.settings, value);
+      if (sel.setting.styles.indexOf(sel.style) < 0) sel.style = '';
+      drawStyles();
+    } else {
+      sel.style = value;
+    }
+    load().then(function () {
+      if (kind === 'style' && ready) $('result').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+    });
+  }
 
-  fetch('/api/menu').then(function (res) { return res.json(); }).then(function (data) {
-    menu = data.plugins || [];
-    if (!menu.length) { showError('The knowledge base is empty.'); return; }
-    plugin = menu[0]; drawPlugins(); drawSettings();
-  }).catch(function () { showError('Could not load the menus. Please refresh.'); });
+  function fromHash() {
+    var q = new URLSearchParams(location.hash.replace(/^#/, ''));
+    var plugin = byName(menu, q.get('plugin') || '') || menu[0];
+    var setting = byName(plugin.settings, q.get('setting') || '') || plugin.settings[0];
+    var style = q.get('style') || '';
+    sel.plugin = plugin; sel.setting = setting; sel.style = setting.styles.indexOf(style) >= 0 ? style : '';
+  }
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.type === 'radio' && sel.plugin) pick(t.name, t.value);
+  });
+
+  $('copy').addEventListener('click', function () {
+    var btn = $('copy');
+    function done(ok) {
+      btn.textContent = ok ? 'Link copied' : 'Copy failed. Copy it from the address bar.';
+      setTimeout(function () { btn.textContent = 'Copy link'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(location.href).then(function () { done(true); }, function () { done(false); });
+    } else { done(false); }
+  });
+
+  function start() {
+    showError('');
+    fetch('/api/menu').then(function (res) { return res.json(); }).then(function (data) {
+      menu = (data.plugins || []).filter(function (p) { return p.settings && p.settings.length; });
+      if (!menu.length) { showError('The knowledge base is empty. Add notes in the admin page.'); $('plugins').textContent = ''; return; }
+      fromHash(); drawPlugins(); drawSettings(); drawStyles();
+      return load().then(function () { ready = true; });
+    }).catch(function () { showError('Could not load the menus. Check your connection and try again.'); $('plugins').textContent = ''; });
+  }
+
+  $('retry').addEventListener('click', function () { $('plugins').textContent = 'Loading...'; start(); });
+  start();
 })();
 </script>
 </body>
