@@ -22,3 +22,15 @@ title: Tutorial: adding presence and air
 - Guitars: +1-2 dB at 3-4 kHz. Keep it away from the vocal's 3-5 kHz so they do not fight.
 ## Style: Acoustic
 - Gentle air shelf of +1-2 dB at 12 kHz on guitar and vocals. Skip the presence boost if the recording is already bright.
+## Chart
+- bell freq=4000 gain=1.5 q=0.8
+- shelf freq=11000 gain=2
+## Chart: Pop
+- bell freq=4000 gain=1.5 q=0.8
+- shelf freq=11000 gain=2.5
+## Chart: Hip-hop
+- bell freq=4000 gain=2 q=0.8
+## Chart: Rock
+- bell freq=3500 gain=1.5 q=0.8
+## Chart: Acoustic
+- shelf freq=12000 gain=1.5

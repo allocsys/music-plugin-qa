@@ -101,6 +101,13 @@
   .block.style { background: var(--style-bg); border-color: var(--style-line); }
   .block.avoid { background: var(--warn-bg); border-color: var(--warn-line); }
 
+  .chart svg { display: block; width: 100%; height: auto; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .ref-line { stroke: var(--mute); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+  .chart .curve { stroke: var(--patch); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+  .chart text { fill: var(--mute); font: 12px var(--body); }
+  .chart p { margin: 8px 0 0; font-size: 14px; color: var(--mute); }
+
   /* Values read like a hardware display, so the numbers can be found at a glance */
   .val { display: inline-block; padding: 0 .4em; border-radius: 6px; background: var(--lcd); color: var(--lcd-text);
     font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -172,6 +179,7 @@
     </header>
     <p class="notice" id="notice" hidden></p>
     <section class="block start" id="start" hidden><h3>Starting point</h3><ul></ul></section>
+    <section class="block chart" id="chart" hidden><h3>What it looks like</h3><div id="plot"></div><p id="chartNote"></p></section>
     <section class="block style" id="stylePoints" hidden><h3 id="styleTitle"></h3><ul></ul></section>
     <section class="block" id="how" hidden><h3>How it works</h3><ul></ul></section>
     <section class="block avoid" id="avoid" hidden><h3>Watch out</h3><ul></ul></section>
@@ -313,6 +321,120 @@
     if (items[n - 1]) items[n - 1].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'center' });
   }
 
+  // Charts are drawn from the numbers in the notes: simple models, to show the shape.
+  var NS = 'http://www.w3.org/2000/svg';
+  var W = 340, H = 190, L = 36, R = 10, T = 10, B = 34;
+
+  function node(parent, tag, attrs, text) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  }
+
+  // x and y are [value, label] ticks; to() maps a value into 0..1 along its axis.
+  function plot(opts) {
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', opts.label);
+    function X(v) { return L + opts.toX(v) * (W - L - R); }
+    function Y(v) { return H - B - opts.toY(v) * (H - T - B); }
+    opts.x.forEach(function (t) {
+      node(svg, 'line', { x1: X(t[0]), x2: X(t[0]), y1: T, y2: H - B, 'class': 'grid' });
+      node(svg, 'text', { x: X(t[0]), y: H - B + 15, 'text-anchor': 'middle' }, t[1]);
+    });
+    opts.y.forEach(function (t) {
+      node(svg, 'line', { x1: L, x2: W - R, y1: Y(t[0]), y2: Y(t[0]), 'class': 'grid' });
+      node(svg, 'text', { x: L - 5, y: Y(t[0]) + 4, 'text-anchor': 'end' }, t[1]);
+    });
+    node(svg, 'text', { x: (L + W - R) / 2, y: H - 3, 'text-anchor': 'middle' }, opts.xTitle);
+    function path(points, cls) {
+      node(svg, 'path', { 'class': cls, d: points.map(function (p, i) {
+        return (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1);
+      }).join('') });
+    }
+    if (opts.ref) path(opts.ref, 'ref-line');
+    path(opts.points, 'curve');
+    return svg;
+  }
+
+  function lin(lo, hi) { return function (v) { return (v - lo) / (hi - lo); }; }
+  function hz(f) { return f >= 1000 ? +(f / 1000).toFixed(1) + ' kHz' : f + ' Hz'; }
+  function signed(v) { return (v > 0 ? '+' : '') + v; }
+
+  function eqGain(s, f) {
+    if (s.type === 'highpass') return -10 * Math.log10(1 + Math.pow(s.freq / f, s.slope / 3));
+    if (s.type === 'shelf') return s.gain / (1 + Math.pow(s.freq / f, 2));
+    var w = f / s.freq, a = Math.pow(10, s.gain / 40), re = Math.pow(1 - w * w, 2);
+    return 10 * Math.log10((re + Math.pow(w * a / s.q, 2)) / (re + Math.pow(w / (a * s.q), 2)));
+  }
+
+  var CHARTS = {
+    eq: function (shapes) {
+      var peak = Math.max.apply(null, shapes.map(function (s) { return Math.abs(s.gain || 0); }));
+      var cut = shapes.some(function (s) { return s.type === 'highpass'; });
+      var top = cut ? 6 : Math.max(6, Math.ceil(peak / 6) * 6), low = cut ? -24 : -top;
+      var points = [];
+      for (var i = 0; i <= 150; i++) {
+        var f = 20 * Math.pow(1000, i / 150);
+        var db = shapes.reduce(function (sum, s) { return sum + eqGain(s, f); }, 0);
+        points.push([f, Math.max(low, Math.min(top, db))]);
+      }
+      var text = shapes.map(function (s) {
+        if (s.type === 'highpass') return 'High-pass at ' + hz(s.freq) + ', ' + s.slope + ' dB per octave';
+        return (s.type === 'bell' ? 'Bell ' : 'High shelf ') + signed(s.gain) + ' dB at ' + hz(s.freq) + (s.q ? ', Q ' + s.q : '');
+      }).join('. ');
+      return { note: text, svg: {
+        toX: function (v) { return Math.log10(v / 20) / 3; }, toY: lin(low, top),
+        x: [[20, '20'], [100, '100'], [1000, '1k'], [10000, '10k']],
+        y: (cut ? [6, 0, -12, -24] : [top, 0, -top]).map(function (v) { return [v, String(v)]; }),
+        xTitle: 'Frequency (Hz), level in dB', ref: [[20, 0], [20000, 0]], points: points } };
+    },
+    comp: function (shapes) {
+      var s = shapes[0], threshold = -s.reduction / (1 - 1 / s.ratio);
+      var lo = Math.min(-24, Math.floor(threshold / 12) * 12 - 12);
+      var ticks = [lo, lo / 2, 0].map(function (v) { return [v, String(v)]; });
+      return {
+        note: 'Ratio ' + s.ratio + ':1 with ' + s.reduction + ' dB of gain reduction on the loudest peak. 0 dB is that peak, so the threshold sits about ' +
+          Math.round(-threshold) + ' dB below it. Dashed line: no compression.',
+        svg: { toX: lin(lo, 0), toY: lin(lo, 0), x: ticks, y: ticks, xTitle: 'Input level (dB), height is output level',
+          ref: [[lo, lo], [0, 0]], points: [[lo, lo], [threshold, threshold], [0, -s.reduction]] } };
+    },
+    envelope: function (shapes) {
+      var s = shapes[0], hit = Math.max(100, s.attack * 4), end = hit + s.release * 3;
+      var peak = 1 - Math.exp(-hit / s.attack), points = [];
+      for (var i = 0; i <= 200; i++) {
+        var t = end * i / 200;
+        points.push([t, -(t < hit ? 1 - Math.exp(-t / s.attack) : peak * Math.exp(-(t - hit) / s.release))]);
+      }
+      return {
+        note: 'Attack ' + s.attack + ' ms, release ' + s.release + ' ms. The line dips while the compressor turns the signal down, then recovers after the loud part ends (dashed).',
+        svg: { toX: lin(0, end), toY: lin(-1.1, 0.1),
+          x: [0, hit, end].map(function (v) { return [v, String(Math.round(v))]; }), y: [[0, 'none'], [-1, 'full']],
+          xTitle: 'Time (ms), gain reduction', ref: [[hit, 0.1], [hit, -1.1]], points: points } };
+    },
+    reverb: function (shapes) {
+      var s = shapes[0], pre = s.predelay / 1000, end = Math.max(2, Math.ceil(pre + s.time));
+      return {
+        note: 'Pre-delay ' + s.predelay + ' ms, then a tail that fades by 60 dB over ' + s.time + ' s. The line at 0 s is the dry sound.',
+        svg: { toX: lin(-0.02 * end, end), toY: lin(-60, 6),
+          x: [0, end / 2, end].map(function (v) { return [v, String(v)]; }),
+          y: [[0, '0'], [-30, '-30'], [-60, '-60']], xTitle: 'Time (s), level in dB',
+          ref: [[0, -60], [0, 0]], points: [[pre, -60], [pre, -6], [pre + s.time, -60]] } };
+    }
+  };
+
+  function drawChart(chart) {
+    var box = $('plot'); box.textContent = '';
+    $('chart').hidden = !chart;
+    if (!chart) return;
+    var type = chart.shapes[0].type;
+    var c = CHARTS[type === 'comp' || type === 'envelope' || type === 'reverb' ? type : 'eq'](chart.shapes);
+    c.svg.label = c.note;
+    box.appendChild(plot(c.svg));
+    $('chartNote').textContent = (chart.style ? chart.style + ': ' : 'General: ') + c.note + ' (source ' + chart.source + ')';
+  }
+
   function render(data) {
     $('rPlugin').textContent = data.plugin;
     $('rTitle').textContent = data.setting;
@@ -321,6 +443,7 @@
     notice.hidden = !(data.style_requested && !data.style_found);
     notice.textContent = 'No note for ' + (data.style_requested || '') + ' yet. Showing the general advice.';
     fill('start', data.start); fill('stylePoints', data.style_points); fill('how', data.how); fill('avoid', data.avoid);
+    drawChart(data.chart);
     $('styleTitle').textContent = data.style ? 'For ' + data.style : '';
     var src = $('sources'), list = src.querySelector('ol');
     list.textContent = '';

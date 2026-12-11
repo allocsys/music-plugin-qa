@@ -24,3 +24,15 @@ title: Production notes: setting the threshold
 - Bass and kick-driven buses: 3-6 dB, then add sidechain from the kick.
 ## Style: Acoustic
 - 1-3 dB. The dynamics are part of the performance.
+## Chart
+- comp ratio=4 reduction=3
+## Chart: Pop
+- comp ratio=3 reduction=4.5
+## Chart: Hip-hop
+- comp ratio=4 reduction=6
+## Chart: Rock
+- comp ratio=4 reduction=4
+## Chart: EDM
+- comp ratio=4 reduction=4.5
+## Chart: Acoustic
+- comp ratio=2 reduction=2
