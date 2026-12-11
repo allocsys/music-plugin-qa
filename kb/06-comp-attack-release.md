@@ -23,3 +23,15 @@ title: Tutorial: attack and release times
 - Bass: attack 5-10 ms, release 40-80 ms, or tempo-synced.
 ## Style: Acoustic
 - Attack 20-30 ms, release 100-200 ms.
+## Chart
+- envelope attack=15 release=90
+## Chart: Pop
+- envelope attack=6 release=90
+## Chart: Hip-hop
+- envelope attack=15 release=75
+## Chart: Rock
+- envelope attack=20 release=75
+## Chart: EDM
+- envelope attack=8 release=60
+## Chart: Acoustic
+- envelope attack=25 release=150

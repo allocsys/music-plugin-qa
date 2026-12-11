@@ -33,6 +33,17 @@ title: Production notes: high-pass filtering
 
 Every line under a heading is one point. Add as many `## Style: ...` sections as you like. A file that cannot be read is skipped and logged with its name, and the rest still load.
 
+## Charts
+
+A note can add the numbers to draw under `## Chart` (general) or `## Chart: <style>`. The page draws them as inline SVG from simple models, so they show the shape of a setting, not a measurement of any plugin. A note without chart lines simply has no chart.
+
+```
+## Chart: Pop
+- bell freq=275 gain=-2 q=1.4
+```
+
+Shapes: `highpass freq slope`, `bell freq gain q`, `shelf freq gain` (these three can share one chart), `comp ratio reduction`, `envelope attack release` (ms), `reverb predelay` (ms) `time` (s).
+
 ## Upload notes from the browser
 
 Set `ADMIN_KEY` and open `/admin`. Paste a note or pick a `.md` file, give it a file name, and press **Check only** to validate or **Save note**. The menus on the main page update straight away. An uploaded note with the same file name as a built-in one replaces it; removing the upload brings the built-in one back.

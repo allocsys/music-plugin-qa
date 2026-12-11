@@ -13,8 +13,10 @@ lines of front matter, then sections:
     ## Starting point     general values to start from
     ## Watch out          mistakes and checks
     ## Style: Hip-hop     values for one musical style (any number of these)
+    ## Chart              optional numbers to draw, see charts.py
+    ## Chart: Hip-hop     the same for one style
 
-Every line under a heading is one point (a leading "- " is optional).
+Every line under a text heading is one point (a leading "- " is optional).
 
 Nothing is generated: advice is assembled from these files only, and each point
 keeps the number of the source it came from.
@@ -25,6 +27,8 @@ import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .charts import parse_chart
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +55,7 @@ class Entry:
     start: list[str] = field(default_factory=list)
     avoid: list[str] = field(default_factory=list)
     styles: dict[str, list[str]] = field(default_factory=dict)  # style name -> points
+    charts: dict[str, list[dict]] = field(default_factory=dict)  # casefolded style ("" = general) -> shapes
 
     def source(self) -> dict:
         return {"kind": self.kind, "label": KIND_LABELS[self.kind], "title": self.title, "file": self.file}
@@ -92,6 +97,7 @@ def parse_entry(text: str, file: str) -> Entry:
     target: list[str] | None = None
     raw: dict[str, list[str]] = {"how": [], "start": [], "avoid": []}
     styles: dict[str, list[str]] = {}
+    charts: dict[str, list[str]] = {}
     for line in body.splitlines():
         heading = HEADING.match(line)
         if heading:
@@ -101,6 +107,10 @@ def parse_entry(text: str, file: str) -> Entry:
                 target = raw[key]
             elif name.casefold().startswith("style:") and name[6:].strip():
                 target = styles.setdefault(name[6:].strip(), [])
+            elif name.casefold() == "chart":
+                target = charts.setdefault("", [])
+            elif name.casefold().startswith("chart:") and name[6:].strip():
+                target = charts.setdefault(name[6:].strip().casefold(), [])
             else:
                 target = None
         elif target is not None:
@@ -109,6 +119,12 @@ def parse_entry(text: str, file: str) -> Entry:
     entry.styles = {name: points for name, lines in styles.items() if (points := _points(lines))}
     if not (entry.how or entry.start or entry.avoid or entry.styles):
         raise KBError(f"{file}: no content under any known heading")
+    for style, lines in charts.items():
+        try:
+            if shapes := parse_chart(_points(lines)):
+                entry.charts[style] = shapes
+        except ValueError as exc:
+            raise KBError(f"{file}: {exc}") from None
     return entry
 
 
@@ -182,5 +198,11 @@ class KnowledgeBase:
             "style_points": style_points,
             "avoid": collect("avoid"),
         }
+        # The style's own chart wins over the general one; the first source that has one is used.
+        result["chart"] = None
+        for key, label in ((wanted, style_name), ("", None)):
+            entry = next((e for e in found if key in e.charts), None)
+            if entry and result["chart"] is None:
+                result["chart"] = {"shapes": entry.charts[key], "style": label, "source": number(entry)}
         result["sources"] = [e.source() for e in used]
         return result

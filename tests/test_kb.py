@@ -37,6 +37,40 @@ kind: tutorial
 """
 
 
+class TestCharts(unittest.TestCase):
+    HEAD = "---\nplugin: EQ\nsetting: S\n---\n## How it works\n- x\n"
+
+    def test_style_chart_wins_and_general_is_the_fallback(self):
+        text = self.HEAD + ("## Style: Pop\n- p\n## Style: Rock\n- r\n"
+                            "## Chart\n- highpass freq=90 slope=12\n## Chart: pop\n- shelf freq=10000 gain=2\n")
+        kb = KnowledgeBase([parse_entry(text, "a.md")])
+        pop = kb.advice("EQ", "S", "Pop")["chart"]
+        self.assertEqual((pop["style"], pop["shapes"][0]["type"], pop["source"]), ("Pop", "shelf", 1))
+        rock = kb.advice("EQ", "S", "Rock")["chart"]
+        self.assertEqual((rock["style"], rock["shapes"][0]["type"]), (None, "highpass"))
+
+    def test_no_chart_lines_means_no_chart(self):
+        kb = KnowledgeBase([parse_entry(self.HEAD, "a.md")])
+        self.assertIsNone(kb.advice("EQ", "S")["chart"])
+
+    def test_bad_chart_lines_are_refused(self):
+        for line in ("wobble freq=1", "highpass freq=90", "highpass freq=abc slope=12", "highpass freq=nan slope=12",
+                     "bell freq=300 gain=99 q=1", "comp ratio=4 reduction=3\n- comp ratio=2 reduction=3"):
+            with self.subTest(line=line), self.assertRaises(KBError):
+                parse_entry(f"{self.HEAD}## Chart\n- {line}\n", "a.md")
+
+    def test_built_in_notes_have_a_chart_for_every_style_where_one_applies(self):
+        kb = KnowledgeBase.load(Path(__file__).resolve().parent.parent / "kb")
+        self.assertEqual(kb.errors, [])
+        for plugin in kb.menu()["plugins"]:
+            for setting in plugin["settings"]:
+                if setting["name"].startswith("Mix"):
+                    continue  # a send level has no curve to draw
+                for style in setting["styles"]:
+                    chart = kb.advice(plugin["name"], setting["name"], style)["chart"]
+                    self.assertEqual(chart["style"], style, setting["name"])
+
+
 class TestParse(unittest.TestCase):
     def test_parses_sections_and_styles(self):
         e = parse_entry(SAMPLE, "a.md")

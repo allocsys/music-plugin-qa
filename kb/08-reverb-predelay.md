@@ -22,3 +22,15 @@ title: Tutorial: pre-delay
 - 0-20 ms on drums and synths.
 ## Style: Acoustic
 - 15-30 ms.
+## Chart
+- reverb predelay=30 time=1.2
+## Chart: Pop
+- reverb predelay=30 time=1.2
+## Chart: Hip-hop
+- reverb predelay=45 time=1.2
+## Chart: Rock
+- reverb predelay=18 time=1.2
+## Chart: EDM
+- reverb predelay=10 time=1.2
+## Chart: Acoustic
+- reverb predelay=22 time=1.2

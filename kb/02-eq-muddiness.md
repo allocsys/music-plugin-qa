@@ -24,3 +24,15 @@ title: Production notes: clearing the low mids
 - Pads and chord stacks: 250-400 Hz, 2-4 dB, because layered synths build up fast here.
 ## Style: Acoustic
 - Acoustic guitar: 200-300 Hz, 1-2 dB only. Piano: 250-350 Hz, gentle.
+## Chart
+- bell freq=300 gain=-2.5 q=1.4
+## Chart: Pop
+- bell freq=275 gain=-2 q=1.4
+## Chart: Hip-hop
+- bell freq=300 gain=-2.5 q=1.4
+## Chart: Rock
+- bell freq=350 gain=-2.5 q=1.4
+## Chart: EDM
+- bell freq=325 gain=-3 q=1.4
+## Chart: Acoustic
+- bell freq=250 gain=-1.5 q=1.4

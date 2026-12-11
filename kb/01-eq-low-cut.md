@@ -24,3 +24,15 @@ title: Production notes: high-pass filtering
 - Pads, plucks and synth leads: 150-250 Hz so the sub bass and kick stay clean. Claps and snares: 200-300 Hz.
 ## Style: Acoustic
 - Acoustic guitar: only 70-90 Hz, the body is part of the tone. Vocals: 70-80 Hz, just enough to remove breath and stand noise.
+## Chart
+- highpass freq=90 slope=12
+## Chart: Pop
+- highpass freq=90 slope=12
+## Chart: Hip-hop
+- highpass freq=105 slope=12
+## Chart: Rock
+- highpass freq=90 slope=12
+## Chart: EDM
+- highpass freq=200 slope=12
+## Chart: Acoustic
+- highpass freq=75 slope=12

@@ -21,3 +21,15 @@ title: Presets: compressor ratio
 - Bass: 4:1. Use 8:1 for obvious pumping effects.
 ## Style: Acoustic
 - Guitar and vocals: 2:1.
+## Chart
+- comp ratio=4 reduction=6
+## Chart: Pop
+- comp ratio=3 reduction=6
+## Chart: Hip-hop
+- comp ratio=4 reduction=6
+## Chart: Rock
+- comp ratio=4 reduction=6
+## Chart: EDM
+- comp ratio=4 reduction=6
+## Chart: Acoustic
+- comp ratio=2 reduction=6

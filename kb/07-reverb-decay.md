@@ -23,3 +23,15 @@ title: Production notes: reverb decay
 - 2-4 s on breakdowns. Duck or gate the tail so it clears before the next section hits.
 ## Style: Acoustic
 - Hall: 1.5-2.5 s.
+## Chart
+- reverb predelay=30 time=1.2
+## Chart: Pop
+- reverb predelay=30 time=1.6
+## Chart: Hip-hop
+- reverb predelay=30 time=0.8
+## Chart: Rock
+- reverb predelay=20 time=1.2
+## Chart: EDM
+- reverb predelay=10 time=3
+## Chart: Acoustic
+- reverb predelay=20 time=2
