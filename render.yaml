@@ -1,0 +1,14 @@
+# Plugin guide, a free Render web service.
+# Free web services sleep when idle (about a minute to wake). The knowledge base
+# is read from the kb/ folder in this repo, so nothing is lost when it restarts.
+services:
+  - type: web
+    name: plugin-guide
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
