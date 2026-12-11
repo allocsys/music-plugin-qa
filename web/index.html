@@ -399,6 +399,12 @@
     }).catch(function () { showError('Could not load the menus. Check your connection and try again.'); $('plugins').textContent = ''; });
   }
 
+  // Scroll without putting #result in the address bar, which would break Copy link
+  document.querySelector('.jump').addEventListener('click', function (e) {
+    e.preventDefault();
+    $('result').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+
   $('retry').addEventListener('click', function () { $('plugins').textContent = 'Loading...'; start(); });
   start();
 })();
