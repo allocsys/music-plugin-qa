@@ -33,6 +33,14 @@ title: Production notes: high-pass filtering
 
 Every line under a heading is one point. Add as many `## Style: ...` sections as you like. A file that cannot be read is skipped and logged with its name, and the rest still load.
 
+## Upload notes from the browser
+
+Set `ADMIN_KEY` and open `/admin`. Paste a note or pick a `.md` file, give it a file name, and press **Check only** to validate or **Save note**. The menus on the main page update straight away. An uploaded note with the same file name as a built-in one replaces it; removing the upload brings the built-in one back.
+
+- With `DATABASE_URL` set, uploaded notes are kept in Postgres (table `plugin_notes`, separated by `NOTES_NAMESPACE`, default `plugin-guide`), so they survive restarts and deploys.
+- Without it, they go to `NOTES_DIR` (default `data/notes`). Free Render wipes that on every restart, which is fine for a demo; the page says so.
+- Without `ADMIN_KEY`, `/admin` does not exist. The key is sent in a header, wrong keys are throttled per IP, and notes are limited to 20 KB and 100 uploads.
+
 ## Run it
 
 ```
@@ -41,17 +49,18 @@ python server.py          # http://localhost:10000
 python -m unittest discover -s tests
 ```
 
-Settings: `PORT` (default 10000) and `KB_DIR` (default `kb`).
+Settings: `PORT` (default 10000), `KB_DIR` (default `kb`), `ADMIN_KEY`, `DATABASE_URL`, `NOTES_DIR`, `NOTES_NAMESPACE`. Set `TEST_DATABASE_URL` to also run the Postgres tests.
 
 ## Deploy on Render (free)
 
-`render.yaml` describes a free web service. In Render choose **New > Blueprint**, point it at this repo, and apply. The free plan sleeps when idle and takes about a minute to wake. The notes live in the repo, so nothing is lost on restart.
+`render.yaml` describes a free web service. In Render choose **New > Blueprint**, point it at this repo, and apply. The free plan sleeps when idle and takes about a minute to wake. The built-in notes live in the repo, so nothing is lost on restart. To keep uploads, add `ADMIN_KEY` and `DATABASE_URL` in the service environment.
 
 ## API
 
 - `GET /api/menu` the plugins, settings and styles
 - `GET /api/advice?plugin=EQ&setting=Low+cut+(high-pass)&style=Hip-hop` (`style` is optional)
 - `GET /healthz`
+- `GET /admin` and `/api/admin/notes` (admin key required, see above)
 
 ## License
 
