@@ -2,69 +2,111 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>Plugin guide: manage notes</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23222'/%3E%3Cpath d='M14 40h6V24h-6zm10 8h6V16h-6zm10-6h6V22h-6zm10 4h6V18h-6z' fill='%23f5b942'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap">
 <style>
-  :root { --bg: #f6f7f9; --card: #ffffff; --text: #1c2330; --muted: #667085; --line: #e3e7ee;
-    --accent: #3b5bdb; --accent-text: #ffffff; --danger: #c92a2a; --ok: #2b8a3e; --chip: #e7ecff; --chip-text: #2f4bbd; }
+  :root {
+    --bg: #e4e8e4; --panel: #f6f7f4; --ink: #15201e; --mute: #556360; --line: #c6cdc8;
+    --lamp: #f0a400; --patch: #1f4e79; --on: #15201e; --on-text: #f6f7f4;
+    --ok: #1d6b34; --danger: #b42318; --warn-bg: #f9ecd9; --warn-line: #e2b878; --chip: #e1ecf3; --chip-line: #9dbdd3;
+    --head: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+    --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #12151b; --card: #1a1f28; --text: #e7eaf0; --muted: #98a2b3; --line: #2a3140;
-      --accent: #748ffc; --accent-text: #10131a; --danger: #ff8787; --ok: #69db7c; --chip: #27304a; --chip-text: #b7c5ff; }
+    :root {
+      --bg: #0e1413; --panel: #172120; --ink: #e8ece9; --mute: #94a29e; --line: #2b3836;
+      --lamp: #f5b52e; --patch: #8fb8dd; --on: #e8ece9; --on-text: #0e1413;
+      --ok: #6fd58b; --danger: #ff8d82; --warn-bg: #2a2214; --warn-line: #5a4620; --chip: #14252e; --chip-line: #2f5163;
+    }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
-  header h1 { margin: 0; font-size: 18px; }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
-  main { max-width: 720px; margin: 0 auto; padding: 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  h2 { margin: 0 0 10px; font-size: 16px; }
-  label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
-  input[type=text], input[type=password], textarea { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
-  textarea { min-height: 220px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent);
-    color: var(--accent-text); cursor: pointer; }
-  button.ghost { background: none; color: var(--accent); }
-  button.danger { background: none; color: var(--danger); border-color: var(--danger); padding: 6px 10px; font-size: 14px; }
-  button:disabled { opacity: .6; cursor: default; }
-  #msg { min-height: 22px; margin: 8px 0 0; font-size: 15px; }
-  #msg.err { color: var(--danger); } #msg.ok { color: var(--ok); }
-  .note { padding: 10px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-  .note:first-child { border-top: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); -webkit-text-size-adjust: 100%;
+    padding-bottom: env(safe-area-inset-bottom); }
+  h1, h2 { font-family: var(--head); margin: 0; line-height: 1.15; }
+  :focus-visible { outline: 3px solid var(--patch); outline-offset: 2px; }
+  .top { background: var(--panel); border-bottom: 1px solid var(--line); padding: max(10px, env(safe-area-inset-top)) 16px 10px; }
+  .top-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 28px; height: 28px; flex: none; }
+  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .top a { color: var(--patch); font-weight: 600; font-size: 14px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  .lede { margin: 0 0 20px; color: var(--mute); max-width: 56ch; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  label, .lbl { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+  .card > label:first-of-type, .card > .lbl:first-of-type { margin-top: 0; }
+  .hint { margin: 4px 0 0; color: var(--mute); font-size: 14px; }
+  input[type=text], input[type=password], textarea { width: 100%; font: inherit; min-height: 48px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  textarea { min-height: 240px; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+  .drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 18px; border: 2px dashed var(--line); border-radius: 14px;
+    cursor: pointer; color: var(--mute); background: var(--bg); transition: border-color .15s, background .15s; }
+  .drop b { color: var(--ink); }
+  .drop.over, .drop:hover { border-color: var(--patch); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop:focus-within { outline: 3px solid var(--patch); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--on);
+    background: var(--on); color: var(--on-text); cursor: pointer; }
+  button.ghost { background: none; color: var(--ink); border-color: var(--line); }
+  button.danger { background: none; color: var(--danger); border-color: var(--danger); min-height: 36px; padding: 4px 14px; font-size: 14px; }
+  button:disabled { opacity: .55; cursor: default; }
+  #msg { min-height: 24px; margin: 12px 0 0; font-size: 15px; }
+  #msg.err, .bad { color: var(--danger); } #msg.ok { color: var(--ok); }
+  .bad { margin: 8px 0 0; font-size: 14px; }
+  .banner { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); font-size: 15px; }
+  .note { padding: 12px 0; border-top: 1px solid var(--line); display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .note:first-child { border-top: 0; padding-top: 0; }
+  .note .info { min-width: 0; }
   .note b { display: block; word-break: break-word; }
-  .note span { color: var(--muted); font-size: 14px; word-break: break-word; }
-  .tag { display: inline-block; padding: 0 8px; margin-left: 6px; border-radius: 999px; font-size: 12px; background: var(--chip); color: var(--chip-text); }
-  .warn { color: var(--muted); font-size: 14px; }
-  .bad { color: var(--danger); font-size: 14px; }
+  .note span.what { color: var(--mute); font-size: 14px; word-break: break-word; }
+  .tag { display: inline-block; padding: 0 9px; margin-top: 4px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--chip); border: 1px solid var(--chip-line); }
+  .tag.up { background: var(--on); color: var(--on-text); border-color: var(--on); }
+  @media (prefers-reduced-motion: reduce) { .drop { transition: none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Manage notes</h1>
-  <p>Add or replace the notes the guide answers from. Changes show on the main page straight away.</p>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#15201e"/><path d="M14 40h6V24h-6zm10 8h6V16h-6zm10-6h6V22h-6zm10 4h6V18h-6z" fill="#f5b52e"/></svg>
+      <h1>Manage notes</h1>
+    </div>
+    <a href="/">Open the guide</a>
+  </div>
 </header>
 <main>
+  <p class="lede">Add or replace the notes the guide answers from. Changes show on the guide straight away.</p>
+
   <section class="card" id="login">
-    <h2>Admin key</h2>
-    <label for="key">Key</label>
+    <h2>Sign in</h2>
+    <label for="key">Admin key</label>
     <input id="key" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false">
     <div class="row"><button id="enter" type="button">Open</button></div>
-    <p id="loginMsg" class="bad" role="status"></p>
+    <p id="loginMsg" class="bad" role="alert"></p>
   </section>
 
   <div id="panel" hidden>
     <section class="card">
       <h2>Add or replace a note</h2>
-      <p class="warn" id="durable" hidden></p>
-      <label for="file">Choose a .md file</label>
-      <input id="file" type="file" accept=".md,text/markdown,text/plain">
+      <p class="banner" id="durable" hidden></p>
+      <span class="lbl" id="fileLabel">Markdown file</span>
+      <label class="drop" id="drop" style="margin:0">
+        <input id="file" type="file" accept=".md,text/markdown,text/plain" aria-labelledby="fileLabel">
+        <b>Choose a .md file</b>
+        <span>or drop one here, or write the note below</span>
+      </label>
       <label for="name">File name</label>
       <input id="name" type="text" placeholder="10-eq-shelves.md" autocapitalize="none" spellcheck="false">
+      <p class="hint">Reuse an existing name to replace that note.</p>
       <label for="text">Note</label>
       <textarea id="text" spellcheck="false" placeholder="Paste or write the note here"></textarea>
       <div class="row">
@@ -106,15 +148,16 @@
     var box = $('list'); box.textContent = '';
     data.forEach(function (n) {
       var row = document.createElement('div'); row.className = 'note';
-      var info = document.createElement('div');
+      var info = document.createElement('div'); info.className = 'info';
       var name = document.createElement('b'); name.textContent = n.name;
-      var tag = document.createElement('span'); tag.className = 'tag';
-      tag.textContent = n.uploaded ? (n.builtin ? 'replaces built-in' : 'uploaded') : 'built-in';
-      name.appendChild(tag);
-      var what = document.createElement('span'); what.textContent = n.plugin + ' / ' + n.setting + ' (' + n.kind + ')';
-      info.appendChild(name); info.appendChild(what); row.appendChild(info);
+      var what = document.createElement('span'); what.className = 'what'; what.textContent = n.plugin + ', ' + n.setting + ' (' + n.kind + ')';
+      var tag = document.createElement('span'); tag.className = 'tag' + (n.uploaded ? ' up' : '');
+      tag.textContent = n.uploaded ? (n.builtin ? 'Replaces built-in' : 'Uploaded') : 'Built-in';
+      info.appendChild(name); info.appendChild(what); info.appendChild(document.createElement('br')); info.appendChild(tag);
+      row.appendChild(info);
       if (n.uploaded) {
         var del = document.createElement('button'); del.type = 'button'; del.className = 'danger'; del.textContent = 'Remove';
+        del.setAttribute('aria-label', 'Remove ' + n.name);
         del.addEventListener('click', function () {
           if (!window.confirm('Remove ' + n.name + '?')) return;
           api('/api/admin/notes/' + encodeURIComponent(n.name), { method: 'DELETE' })
@@ -148,24 +191,35 @@
     api('/api/admin/notes/' + encodeURIComponent(name) + (checkOnly ? '?check=1' : ''),
         { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text })
       .then(function (d) {
-        if (checkOnly) say('Looks good: ' + d.plugin + ' / ' + d.setting + ', ' + d.styles.length + ' style(s).', 'ok');
+        if (checkOnly) say('Looks good: ' + d.plugin + ', ' + d.setting + ', ' + d.styles.length + ' style(s).', 'ok');
         else { renderList(d.notes); say('Saved ' + name + '.', 'ok'); }
       })
       .catch(function (e) { say(e.message, 'err'); })
       .then(function () { ['save', 'check'].forEach(function (id) { $(id).disabled = false; }); });
   }
 
-  $('file').addEventListener('change', function () {
-    var f = this.files[0]; if (!f) return;
+  function readFile(f) {
+    if (!f) return;
     if (f.size > 200000) { say('That file is too large.', 'err'); return; }
     var reader = new FileReader();
     reader.onload = function () {
       $('text').value = String(reader.result);
       $('name').value = f.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, '');
-      say('');
+      say('Loaded ' + f.name + '. Check it, then save.', 'ok');
     };
     reader.readAsText(f);
+  }
+
+  $('file').addEventListener('change', function () { readFile(this.files[0]); });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); });
   });
+  ['dragleave', 'drop'].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
+
   $('template').addEventListener('click', function () {
     $('text').value = TEMPLATE; if (!$('name').value) $('name').value = '10-my-note.md'; say('');
   });
